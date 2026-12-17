@@ -4,10 +4,10 @@ The backend: a small FastAPI service that analyzes ONE customer review.
 Run it with:
     uv run fastapi dev api.py
 
-Then the Streamlit app (app.py) will call this service for every review.
+Then the Flask app (app.py) will call this service for every review.
 """
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from google import genai
@@ -28,23 +28,31 @@ class Review(BaseModel):
 class Analysis(BaseModel):
     """The result returned after analyzing a customer review."""
 
+    is_food_review: bool
     label: str   # "positive", "negative", or "neutral"
     score: int   # 1 (very bad) to 5 (very good)
-    theme: str   # one word: what the review is mainly about (e.g. "delivery")
+    theme: str   # one word describing the food topic
 
 
 @app.post("/analyze")
 def analyze(review: Review):
-    """Analyze a review and return its sentiment, score, and theme."""
+    """Analyze food reviews and reject unrelated input."""
 
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
         contents=(
-            "Analyze this customer review.\n"
+            "Decide whether this is a customer review with specific feedback about "
+            "food or drinks. Food feedback includes taste, freshness, quality, "
+            "ingredients, preparation, temperature, and portion size. Reject "
+            "unrelated text and reviews only about service, staff, ambience, "
+            "location, or other non-food topics. If the review mentions both food "
+            "and non-food topics, analyze only the food-related comments.\n"
+            "Set is_food_review to true only for food or drink feedback. If false, "
+            "set label to 'neutral', score to 1, and theme to 'other'.\n"
             "label must be 'positive', 'negative', or 'neutral'.\n"
             "score must be a number from 1 (very bad) to 5 (very good).\n"
-            "theme must be ONE lowercase word for the main topic "
-            "(for example: delivery, taste, price, service, quality).\n"
+            "theme must be ONE lowercase word for the food topic "
+            "(for example: taste, freshness, quality, ingredients, portion).\n"
             f"Review: {review.text}"
         ),
         config=types.GenerateContentConfig(
@@ -52,4 +60,16 @@ def analyze(review: Review):
             response_schema=Analysis,
         ),
     )
-    return response.parsed
+    analysis = response.parsed
+    if analysis is None:
+        raise HTTPException(
+            status_code=502,
+            detail="The analysis service returned no result.",
+        )
+    if not analysis.is_food_review:
+        raise HTTPException(
+            status_code=422,
+            detail="Please enter a correct review.",
+        )
+
+    return analysis.model_dump(exclude={"is_food_review"})

@@ -9,7 +9,7 @@ Analyze sentiment, score reviews, surface recurring themes, and keep a local his
 <br>
 
 ![Python](https://img.shields.io/badge/Python-3.15%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-Web_App-000000?style=for-the-badge&logo=flask&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google_Gemini-AI-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Storage-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
@@ -20,11 +20,11 @@ Analyze sentiment, score reviews, surface recurring themes, and keep a local his
 
 ## 📌 Project at a glance
 
-Customer Feedback Analyzer is a small AI-powered review analysis app. Paste reviews — one per line — and the app sends each one to a FastAPI service, which asks Google Gemini to return a sentiment label, a **1–5 score**, and a concise topic theme. Successful results are saved automatically to a local SQLite database.
+Customer Feedback Analyzer is a small AI-powered food review analysis app. Paste food or drink reviews — one per line — and the app sends each one to a FastAPI service, which asks Google Gemini to return a sentiment label, a **1–5 score**, and a concise food theme. Unrelated or non-food input is rejected with a clear message. Successful results are saved automatically to a local SQLite database.
 
 | 🧭 Input | ✨ Analysis | 📊 Insights | 🗄️ History |
 | :---: | :---: | :---: | :---: |
-| Customer reviews, one per line | Sentiment, score, and theme | Average score, positive share, top theme | Automatically saved in SQLite |
+| Food and drink reviews, one per line | Sentiment, score, and food theme | Average score, positive share, top theme | Automatically saved in SQLite |
 
 ## 🖥️ What the dashboard shows
 
@@ -35,14 +35,16 @@ Customer Feedback Analyzer is a small AI-powered review analysis app. Paste revi
 | **Saved history** | Previously analyzed reviews loaded from `feedback.db` |
 
 > Only successfully analyzed reviews are written to the database. If an analysis fails, the dashboard reports the error and skips saving that result.
+>
+> The analyzer is intended for food and drink feedback. Non-food input is rejected with **“Please enter a correct review.”**
 
 ## 🔄 How it works
 
 ```mermaid
 flowchart LR
-    U["🧑‍💼 Customer reviews"] --> UI["🖥️ Streamlit dashboard"]
+    U["🍽️ Food and drink reviews"] --> UI["🖥️ Flask dashboard"]
     UI -->|"POST /analyze"| API["⚡ FastAPI service"]
-    API -->|"Review + response schema"| AI["✨ Google Gemini"]
+    API -->|"Food relevance + analysis schema"| AI["✨ Google Gemini"]
     AI -->|"Label · score · theme"| API
     API -->|"Structured result"| UI
     UI -->|"Auto-save successful results"| DB[("🗄️ SQLite · feedback.db")]
@@ -53,7 +55,7 @@ flowchart LR
 
 | Component | Responsibility |
 | :--- | :--- |
-| **Streamlit** · `app.py` | Review entry, results, summary metrics, and saved history |
+| **Flask** · `app.py` | Review entry, results, summary metrics, and saved history |
 | **FastAPI** · `api.py` | `POST /analyze` endpoint and Gemini request |
 | **Pydantic** | Validates the request and structures the analysis response |
 | **Google Gemini** | Classifies sentiment and generates the score and theme |
@@ -93,15 +95,15 @@ uv run fastapi dev api.py
 
 FastAPI docs: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
-### 4. Start the dashboard
+### 4. Start the Flask dashboard
 
 In a second terminal:
 
 ```powershell
-uv run streamlit run app.py
+uv run flask --app app run --debug
 ```
 
-Open the local Streamlit URL printed in the terminal (usually [http://localhost:8501](http://localhost:8501)).
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000).
 
 ## 🔌 API example
 
@@ -114,7 +116,7 @@ Content-Type: application/json
 
 ```json
 {
-  "text": "The food was delicious and the staff were friendly."
+  "text": "The soup was rich and flavorful."
 }
 ```
 
@@ -135,15 +137,16 @@ The generated result depends on the review; the example is illustrative.
 ```text
 Customer-Feedback-Analyzer/
 ├── api.py                 # FastAPI endpoint and Gemini analysis
-├── app.py                 # Streamlit dashboard
+├── app.py                 # Flask web application
 ├── database.py            # SQLite initialization and queries
+├── templates/
+│   └── index.html         # Dashboard page
+├── static/
+│   └── style.css          # Dashboard styling
 ├── feedback.db            # Created locally; excluded from Git
 ├── .env.example           # Safe template for the Gemini API key
 ├── pyproject.toml         # Project metadata and dependencies
-├── uv.lock                # Locked dependency versions
-└── src/
-    └── _12_project_feedback_analyzer/
-        └── __init__.py
+└── uv.lock                # Locked dependency versions
 ```
 
 ## 🔐 Local data and credentials

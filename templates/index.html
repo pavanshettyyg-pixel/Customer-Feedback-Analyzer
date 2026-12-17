@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101827">
+    <title>Customer Feedback Analyzer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="page-shell">
+        <header class="hero">
+            <div class="brand-mark" aria-hidden="true">✦</div>
+            <p class="eyebrow">CUSTOMER INSIGHTS</p>
+            <h1>Customer Feedback Analyzer</h1>
+            <p class="hero-copy">
+                Turn customer reviews into clear sentiment, scores, and themes.
+            </p>
+        </header>
+
+        <section class="panel input-panel">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">START HERE</p>
+                    <h2>Analyze reviews</h2>
+                </div>
+                <span class="step-badge">01</span>
+            </div>
+            <form method="post" action="{{ url_for('index') }}">
+                <label for="reviews">Your customer feedback</label>
+                <textarea
+                    id="reviews"
+                    name="reviews"
+                    rows="6"
+                    placeholder="Paste reviews here, one review per line..."
+                    required
+                >{{ reviews_text }}</textarea>
+                <div class="form-footer">
+                    <span class="helper-text">Each non-empty line is analyzed separately.</span>
+                    <button type="submit">Analyze reviews <span aria-hidden="true">→</span></button>
+                </div>
+            </form>
+        </section>
+
+        {% if errors %}
+        <section class="alerts" aria-live="polite">
+            {% for error in errors %}
+            <p class="alert error">{{ error }}</p>
+            {% endfor %}
+        </section>
+        {% endif %}
+
+        {% if saved_count %}
+        <p class="alert success" role="status">
+            Saved {{ saved_count }} review{% if saved_count != 1 %}s{% endif %}
+            automatically to <code>{{ db_file }}</code>.
+        </p>
+        {% endif %}
+
+        {% if summary %}
+        <section class="section-block">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">YOUR LATEST BATCH</p>
+                    <h2>Analysis summary</h2>
+                </div>
+                <span class="step-badge">02</span>
+            </div>
+            <div class="metrics-grid">
+                <article class="metric-card">
+                    <span class="metric-label">Reviews</span>
+                    <strong>{{ summary.review_count }}</strong>
+                    <span class="metric-note">in this batch</span>
+                </article>
+                <article class="metric-card">
+                    <span class="metric-label">Average score</span>
+                    <strong>
+                        {% if summary.average_score is not none %}
+                            {{ summary.average_score }}<small> / 5</small>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </strong>
+                    <span class="metric-note">successful analyses</span>
+                </article>
+                <article class="metric-card">
+                    <span class="metric-label">Positive</span>
+                    <strong>{{ summary.positive_percent }}<small>%</small></strong>
+                    <span class="metric-note">of submitted reviews</span>
+                </article>
+                <article class="metric-card accent-card">
+                    <span class="metric-label">Top theme</span>
+                    <strong class="theme-value">{{ summary.top_theme or "—" }}</strong>
+                    <span class="metric-note">most-mentioned topic</span>
+                </article>
+            </div>
+        </section>
+
+        <section class="section-block">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">REVIEW BY REVIEW</p>
+                    <h2>Results</h2>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Review</th>
+                            <th>Sentiment</th>
+                            <th>Score</th>
+                            <th>Theme</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for result in results %}
+                        <tr>
+                            <td class="review-cell">{{ result.review }}</td>
+                            <td>
+                                <span class="sentiment sentiment-{{ result.label }}">
+                                    {{ result.label }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if result.label != "error" %}
+                                    {{ result.score }} / 5
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td>{{ result.theme }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="section-block history-section">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">LOCAL SQLITE STORAGE</p>
+                    <h2>Saved history <span class="count-pill">{{ history|length }}</span></h2>
+                </div>
+                <span class="step-badge">03</span>
+            </div>
+            {% if history %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Review</th>
+                            <th>Sentiment</th>
+                            <th>Score</th>
+                            <th>Theme</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in history|reverse %}
+                        <tr>
+                            <td class="review-cell">{{ item.review }}</td>
+                            <td><span class="sentiment sentiment-{{ item.label }}">{{ item.label }}</span></td>
+                            <td>{{ item.score }} / 5</td>
+                            <td>{{ item.theme }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="empty-state">Analyzed reviews will appear here automatically.</p>
+            {% endif %}
+        </section>
+
+        <footer>
+            <span>Powered by Flask, FastAPI, and Google Gemini</span>
+            <a href="http://127.0.0.1:8000/docs">API documentation ↗</a>
+        </footer>
+    </main>
+</body>
+</html>
